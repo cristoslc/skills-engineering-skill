@@ -34,3 +34,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `references/improve/phase.md` to mention code_based failures and pass@k/pass^k
 - Updated `SKILL.md` design principles to mention code-based pre-grading
 - Annotated `docs/musings/enhancing-skills-eval.md` with criticmarkup corrections
+
+### Fixed
+- `scripts/lifecycle.sh` is executable (mode `100755`). Every documented invocation is the bare form, but the file was committed `100644`, so `lifecycle.sh status` died with "permission denied"; `tests/test-lifecycle.sh` gains AC0, which runs the documented bare invocation and fails when the script cannot execute, closing the gap that let 37 `bash "$SCRIPT"` tests pass
