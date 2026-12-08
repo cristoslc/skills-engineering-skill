@@ -1,6 +1,6 @@
 ---
 name: skills-engineering
-description: Author, evaluate, and iteratively improve Agent Skills (SKILL.md protocol) using a rigorous TDD lifecycle. Handles spec declaration, BDD behavioral contract authoring, script TDD (red-green per acceptance criterion), SKILL.md authoring, adversarial boundary testing, full eval with subagent-driven grading, improvement loops, and optional refactoring. Use when creating a new skill, evaluating an existing skill, improving a skill from eval feedback, or engineering the SKILL.md structure.
+description: Author, evaluate, and iteratively improve Agent Skills (SKILL.md protocol) using a rigorous TDD lifecycle. Handles spec declaration, BDD behavioral contract authoring, script TDD (red-green per acceptance criterion), SKILL.md authoring, adversarial boundary testing, full eval with subagent-driven grading, improvement loops, and optional refactoring. Use when creating a new skill, evaluating an existing skill, improving a skill from eval feedback, or engineering the SKILL.md structure. Also covers the prototype tier: a skill may enter a lightweight lifecycle at creation (build counter, nudge past 100 builds, operator-only promotion) instead of the full eval discipline.
 license: MIT
 allowed-tools: Bash, Read, Write, Edit, Grep, Glob, Skill
 metadata:
@@ -39,6 +39,13 @@ bash skills/skills-engineering/scripts/generate.sh \
 
 The script emits a targeted prompt and the next phase name. Follow its output — it handles tier detection, test set selection, and phase sequencing. The LLM never sees cross-phase content.
 
+For a prototype skill, start at creation instead:
+
+```bash
+bash skills/skills-engineering/scripts/generate.sh \
+  --phase spec --skill-path .agents/skills/<skill-name> --tier prototype
+```
+
 ## Skill directory layout
 
 ```
@@ -70,6 +77,18 @@ The phase router detects change scope and selects the appropriate test level:
 | **Smoke** | Typo, wording change, single-line non-structural edit | smoke-tests.json |
 | **Behavioral** | Adding references, modifying workflows, changing phase instructions | behavioral-tests.json |
 | **Full** | Routing table changes, phase additions/removals, spec.md changes, structural rework | behavioral-tests.json + adversarial-tests.json |
+| **Prototype** | Lifecycle tier chosen at creation (`--tier prototype`): opts out of the eval discipline entirely | No test set. `scripts/lifecycle.sh` carries the contract instead (see below) |
+
+## Lifecycle: the prototype tier
+
+A new skill may enter the **prototype tier at creation**, trading the 9-phase eval discipline for iteration. The mechanics are the build counter and the threshold nudge, nothing else; they live in `scripts/lifecycle.sh` and nowhere else — every other document links, never restates.
+
+- **Entry (at creation):** run the spec phase with `--tier prototype`. The skill is created with frontmatter `mode: prototype` and `build: 1`, and a prototype contract in its body that links the lifecycle script. Nothing gates entry, and entry is decided once, at creation.
+- **Every commit that touches a prototype skill bumps the build number:** `lifecycle.sh bump --skill-path <dir>`, run in the same commit.
+- **Past 100 builds, the skill nudges:** `lifecycle.sh status` prints `PROTOTYPE NUDGE`, and every invocation of the skill surfaces that line to the operator — define the end of the prototyping phase, or promote the skill. The nudge is observable, never silent.
+- **Promotion is the operator's alone:** `lifecycle.sh promote --skill-path <dir>`, at any time, clears the counter. No expiry dates, no auto-demotion, no name-only triggers. After promotion, the skill runs the full discipline like any other.
+
+Decision record: `dl-20261208T183615-58ef`. An earlier draft was rejected as overcomplicated for its name-only triggers, smoke-eval-only entry and expiry markers; the build number and the threshold nudge are the whole mechanics.
 
 ## Key design principles
 

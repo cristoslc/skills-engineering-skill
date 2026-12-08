@@ -30,6 +30,7 @@ Each upper-case hub indexes detail in a `docs/` subdirectory:
 ## Key Conventions
 
 - **9-phase TDD lifecycle**: spec → behavioral → script-test → script → skill → adversary → eval → improve → refactor
+- **Prototype tier**: a skill may opt out of that lifecycle at creation (`--tier prototype`, decision `dl-20261208T183615-58ef`); the build counter and the 100-build nudge live in `scripts/lifecycle.sh`, the one authoritative home
 - **Every script gets TDD**: Write acceptance tests first, implement AC-by-AC
 - **Code-based pre-grading**: `assert_sh` runs before LLM grader dispatch
 - **Phase isolation**: Authoring phases never see eval criteria
@@ -40,6 +41,7 @@ Each upper-case hub indexes detail in a `docs/` subdirectory:
 
 ```bash
 bash skills/skills-engineering/tests/test-generate.sh
+bash skills/skills-engineering/tests/test-lifecycle.sh
 ```
 
 ## Linting

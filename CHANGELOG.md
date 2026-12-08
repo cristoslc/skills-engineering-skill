@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+
+- Prototype lifecycle tier (decision `dl-20261208T183615-58ef`): a skill may enter the prototype tier at creation, opting out of the eval discipline. `scripts/lifecycle.sh` carries the whole mechanics — `status`, `bump` (every commit that touches a prototype skill increments its build number), and `promote` (operator-only, clears the counter, no expiry, no auto-demotion). Past 100 builds, `status` prints `PROTOTYPE NUDGE` for the invoking agent to surface
+- `--tier prototype` handling in `generate.sh`: the spec phase emits prototype-creation instructions (frontmatter `mode: prototype`, `build: 1`, a body contract linking the lifecycle script, no next phase); the eval phase skips behavioral and adversarial dispatch and defers to `lifecycle.sh status`
+- "Lifecycle: the prototype tier" section in `SKILL.md` as the single documented home; the complexity-tiers table gains a Prototype row; the skill description names the tier for discovery
+- `tests/test-lifecycle.sh` — 37 acceptance tests for the counter: a build at 101 nudges, 99 and 100 do not, bump increments and initializes, promotion clears mode and build, malformed frontmatter and non-prototype misuse fail loudly
+- Script acceptance tests AC51–AC56 in `tests/test-generate.sh` for `--tier prototype` routing
 - `assert_sh` field to behavioral, adversarial, and smoke test JSON templates for code-based pre-grading
 - Step 2.5 (shell assertions) to eval phase — runs before LLM grader dispatch
 - Track 0 (code-based assertions) to eval grading workflow

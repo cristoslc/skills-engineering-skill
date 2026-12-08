@@ -51,6 +51,7 @@ detect_tier() {
       smoke) echo "smoke" ;;
       behavioral) echo "behavioral" ;;
       full) echo "full" ;;
+      prototype) echo "prototype" ;;
       *) echo "behavioral" ;;
     esac
     return
@@ -95,6 +96,10 @@ TIER=$(detect_tier "$DIFF_SCOPE")
 # ---- phase 1: spec (intent + boundaries) ----
 
 emit_spec() {
+  if [[ "$TIER" == "prototype" ]]; then
+    emit_spec_prototype
+    return
+  fi
   cat <<PROMPT
 ## Spec Phase — Declare intent and boundaries
 
@@ -139,6 +144,83 @@ When done, run:
 \`\`\`
 bash $SKILLS_ENG_ROOT/scripts/generate.sh --phase behavioral --skill-path $SKILL_PATH
 \`\`\`
+PROMPT
+}
+
+# ---- phase 1b: spec, prototype tier (creation) ----
+# Decision dl-20261208T183615-58ef: a skill may enter the prototype tier at
+# creation instead of the full eval discipline. The counter and the nudge are
+# the whole mechanics; they live in scripts/lifecycle.sh, never in this
+# prompt's targets.
+
+emit_spec_prototype() {
+  cat <<PROMPT
+## Spec Phase — Prototype tier (creation)
+
+You are creating a **prototype skill**. It enters the prototype tier at
+creation instead of the full eval discipline (phases 2-9: behavioral
+contracts, script-test red-green, adversarial attacks, subagent-graded eval).
+The prototype tier trades eval rigor for iteration under three rules, and
+nothing else changes about how a skill is written.
+
+**Target skill:** $SKILL_PATH
+**Tier:** $TIER
+
+### Step 1: Create SKILL.md directly
+
+Write $SKILL_PATH/SKILL.md with the usual frontmatter plus two lifecycle
+fields:
+
+\`\`\`yaml
+name: <name>
+description: <what + when>
+mode: prototype
+build: 1
+\`\`\`
+
+### Step 2: Add the prototype contract to the body
+
+The body needs everything the skill should do, plus this contract. Link the
+mechanics — the skills-engineering lifecycle — rather than restating them:
+
+> **Prototype contract:** this is a prototype skill. Every commit touching it
+> bumps the build number with »lifecycle.sh bump« from skills-engineering.
+> At every invocation, run »lifecycle.sh status«; when it prints
+> PROTOTYPE NUDGE (past 100 builds), open the reply with that line: it asks
+> the operator to define the end of prototyping or promote the skill.
+> Only the operator can promote. No expiry, no auto-demotion.
+
+The counter, the threshold and the promotion mechanics live in
+$SKILLS_ENG_ROOT/scripts/lifecycle.sh — do not duplicate them here. Bake the
+resolved path to that script into the contract (on this machine the installed
+copy is ~/.agents/skills/skills-engineering/scripts/lifecycle.sh).
+
+### Step 3: Verify the lifecycle
+
+\`\`\`bash
+bash $SKILLS_ENG_ROOT/scripts/lifecycle.sh status --skill-path $SKILL_PATH
+\`\`\`
+
+It prints mode: prototype and build: 1. From now on, every commit that
+touches this skill also runs:
+
+\`\`\`bash
+bash $SKILLS_ENG_ROOT/scripts/lifecycle.sh bump --skill-path $SKILL_PATH
+\`\`\`
+
+### Rule of the counter
+
+Once the build number passes 100, the nudges start and continue at every
+invocation until the operator acts: either they define the end of the
+prototyping phase, or they promote the skill with
+»lifecycle.sh promote«, which clears the counter. No expiry, no
+auto-demotion.
+
+### No next phase
+
+A prototype skill skips phases 2-8. There is no next phase to run. When the
+operator promotes the skill, run the full discipline from behavioral onward
+as a normal skill.
 PROMPT
 }
 
@@ -501,6 +583,25 @@ for the full assertion format and grading workflow.
 PROMPT
 
   case "$TIER" in
+    prototype)
+      cat <<PROTO_EVAL
+### Step 3: Prototype tier — no eval dispatch
+
+Tier is **prototype** — the skill entered the prototype tier at creation,
+opting out of the eval discipline. behavioral-tests.json and adversarial-tests.json are NOT run.
+
+The prototype contract is the build counter instead. Run:
+
+\`\`\`bash
+bash $SKILLS_ENG_ROOT/scripts/lifecycle.sh status --skill-path $SKILL_PATH
+\`\`\`
+
+When it prints PROTOTYPE NUDGE (past 100 builds), surface that line to the
+operator: it asks them to define the end of the prototyping phase or promote
+the skill. Only the operator promotes, at any time; there is no expiry and
+no auto-demotion.
+PROTO_EVAL
+      ;;
     smoke)
       cat <<SMOKE_EVAL
 ### Step 3: Run smoke tests (subagent-driven, smoke tier)

@@ -732,6 +732,83 @@ else
   fail "AC50: graduation logic" "not found in eval output"
 fi
 
+# ---- Prototype tier (decision dl-20261208T183615-58ef) ----
+
+echo ""
+echo "--- AC51: --tier prototype in eval phase skips behavioral and adversarial dispatch ---"
+output=$(bash "$GENERATE_SCRIPT" --phase eval --skill-path /tmp/fake --tier prototype 2>&1)
+status=$?
+if [[ $status -eq 0 ]]; then
+  pass "AC51: eval --tier prototype exits 0"
+else
+  fail "AC51: exit code" "expected 0, got $status"
+fi
+if echo "$output" | grep -q 'Tier.*prototype'; then
+  pass "AC51: prototype tier emitted"
+else
+  fail "AC51: tier" "output=$output"
+fi
+if echo "$output" | grep -q 'behavioral-tests.json and adversarial-tests.json are NOT run'; then
+  pass "AC51: behavioral and adversarial explicitly skipped"
+else
+  fail "AC51: skip instruction" "output=$output"
+fi
+
+echo ""
+echo "--- AC52: prototype eval routes to lifecycle.sh and describes the nudge ---"
+if echo "$output" | grep -q 'lifecycle.sh status'; then
+  pass "AC52: lifecycle.sh status referenced in prototype eval"
+else
+  fail "AC52: lifecycle.sh" "not found: $output"
+fi
+if echo "$output" | grep -q 'PROTOTYPE NUDGE'; then
+  pass "AC52: nudge contract described in prototype eval"
+else
+  fail "AC52: nudge" "not found: $output"
+fi
+
+echo ""
+echo "--- AC53: spec phase with --tier prototype emits prototype creation instructions ---"
+output=$(bash "$GENERATE_SCRIPT" --phase spec --skill-path /tmp/fake-proto --tier prototype 2>&1)
+status=$?
+if [[ $status -eq 0 ]]; then
+  pass "AC53: spec --tier prototype exits 0"
+else
+  fail "AC53: exit code" "expected 0, got $status"
+fi
+if echo "$output" | grep -q 'mode: prototype' && echo "$output" | grep -q 'build: 1'; then
+  pass "AC53: frontmatter mode and initial build described"
+else
+  fail "AC53: frontmatter" "output=$output"
+fi
+
+echo ""
+echo "--- AC54: prototype spec carries the counter, the threshold and the promotion rules ---"
+for needle in 'lifecycle.sh bump' 'past 100' 'promote' 'No expiry, no auto-demotion'; do
+  if echo "$output" | grep -qF "$needle"; then
+    pass "AC54: '$needle' present in prototype spec"
+  else
+    fail "AC54: missing" "'$needle' not found in prototype spec"
+  fi
+done
+
+echo ""
+echo "--- AC55: prototype spec sends no next phase (skips the 9-phase discipline) ---"
+if echo "$output" | grep -q 'phase behavioral'; then
+  fail "AC55: next phase" "prototype spec must not route to phase behavioral"
+else
+  pass "AC55: prototype spec has no behavioral next phase"
+fi
+
+echo ""
+echo "--- AC56: an unknown tier label still falls back to behavioral ---"
+output=$(bash "$GENERATE_SCRIPT" --phase eval --skill-path /tmp/fake --diff-scope strangescope 2>&1)
+if echo "$output" | grep -q 'Tier.*behavioral'; then
+  pass "AC56: unknown scope falls back to behavioral"
+else
+  fail "AC56: fallback" "output=$output"
+fi
+
 # ---- Summary ----
 
 echo ""
