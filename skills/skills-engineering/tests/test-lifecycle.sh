@@ -41,6 +41,18 @@ echo "=== lifecycle.sh Acceptance Tests (prototype tier) ==="
 echo "Script: $LIFECYCLE_SCRIPT"
 echo ""
 
+# ---- Documented invocation ----
+
+echo "--- AC0: the documented invocation runs without bash ---"
+make_skill "$TMPDIR/ac0-skill" prototype 5
+output=$("$LIFECYCLE_SCRIPT" status --skill-path "$TMPDIR/ac0-skill" 2>&1)
+status=$?
+if [[ $status -eq 0 ]]; then
+  pass "AC0: script is executable"
+else
+  fail "AC0: documented invocation" "exit=$status output=$output"
+fi
+
 # ---- Argument validation ----
 
 echo "--- AC1: missing subcommand exits 1 and lists valid subcommands ---"
